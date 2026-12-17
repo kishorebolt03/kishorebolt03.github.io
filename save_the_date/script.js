@@ -35,7 +35,7 @@ const CONFIG = {
     "Love has brought us together, and we can't wait to begin this beautiful journey as one. We would be so happy to have your blessings and company as we say \u2018I do\u2019.",
 
   // ---- Photo ----
-  mainPhoto: "assets/placeholder-couple.svg",
+  mainPhoto: "assets/placeholder-couple.png",
   mainPhotoAlt: "Portrait of Abhinavkishore and Niharika",
 
   // ---- Calendar event ----
