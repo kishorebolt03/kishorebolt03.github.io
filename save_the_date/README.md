@@ -1,193 +1,103 @@
 # Save the Date — Wedding Invitation Website
 
-An interactive, mobile-first "Save the Date" wedding website in a warm
-champagne / ivory / blush palette with an editorial, luxury-stationery
-feel. Opens with a romantic headline and a tap-to-open envelope, reveals
-an ornately framed invitation card (names, oval photo, date), a message
-from the couple, a live countdown with "Add to Calendar" (Google
-Calendar + `.ics`), and expandable details for the Ceremony and
-Reception (separate venues, times, and map links). A fixed top-right
-pair of switches lets guests toggle dark/light mode and an "Elegant" /
-"Grand" (festive red-gold-green) color palette, with the choiceƒ
-remembered on their next visit. No build step — ready to host
-anywhere, including GitHub Pages.
+An interactive, mobile-first wedding website for Abhinavkishore GV &
+Niharika SK, themed on their "Passport / Boarding Pass" invitation
+(`FinalDraft-ReceptionInvite.pdf`). No build step — host anywhere,
+including GitHub Pages.
+
+## What's on the page
+
+- **Opening screen** — monogram, banana-leaf and lamp decorations, a
+  tap-to-open envelope (real `<button>`, works with mouse/touch/keyboard)
+  and an optional soft chime.
+- **Invitation card** — Ganesha, Tamil blessing, names, the couple's
+  illustration in an arched frame, and both events (wedding + reception).
+- **Message** — the couple's note from the invitation.
+- **Countdown** — to the wedding ceremony, plus **Add to Calendar**
+  (Google Calendar per event, or one `.ics` containing both).
+- **Boarding Passes** — Wedding (25 Feb, Guruvayur) and Reception
+  (26 Feb, Coimbatore) styled like the PDF, with the original location QR
+  codes and an "Open in Maps" button.
+- **Passport to Marriage** — bride / groom profiles (education, work,
+  parents), fun fact, favourite destination, the Coimbatore stamp and the
+  machine-readable strip.
+- **Families** — the invitation line in English and Tamil.
+- **Footer** — "Next stop: Happily, Ever After", "With love, Both
+  Families" and a **Share** button (native share sheet on phones,
+  WhatsApp link elsewhere).
+- Dark mode + "Grand" palette toggles (top-right), scroll reveal,
+  reduced-motion support, skip link and 44px tap targets.
 
 ## Structure
 
 ```
 save_the_date/
-├── index.html                     # markup (content + SEO/social meta tags)
-├── styles.css                     # champagne/ivory/blush styling, responsive + a11y
-├── script.js                      # CONFIG object + all interactivity
-├── assets/
-│   ├── placeholder-couple.svg     # oval hero photo placeholder — replace with your photo
-│   ├── placeholder-photo.svg      # (unused by default, kept for extra photos)
-│   ├── og-image.svg               # social share preview card placeholder
-│   └── placeholder.svg            # (unused, from earlier generic template)
-└── README.md
+├── index.html        # markup + SEO/social meta tags
+├── styles.css        # all styling (themes, passes, passport, responsive)
+├── script.js         # CONFIG object + all interactivity
+└── assets/
+    ├── couple.webp          # hero illustration (cut-out, from the PDF)
+    ├── ganesha.webp, krishna.webp, garland.webp, leaves.webp,
+    │   kerala-couple.webp, walking-couple.webp   # decorative art from the PDF
+    ├── monogram.png         # A&N monogram (tinted per theme via CSS mask)
+    ├── stamp.png            # Coimbatore passport stamp
+    ├── qr-wedding.png, qr-reception.png   # location QR codes from the PDF
+    ├── og-image.png         # 1200x630 social share preview
+    └── *.svg                # older placeholders / previous og image (unused)
 ```
 
-This folder lives **inside** the `kishorebolt03.github.io` repo (the
-user-site repo already deployed on GitHub Pages), as a subfolder — not
-as its own repo. See "Host on GitHub Pages" below.
+> **File names matter.** The hero photo previously didn't show because the
+> file was committed as `" placeholder-couple.png"` (with a leading space),
+> while the code asked for `placeholder-couple.png`. Avoid spaces in asset
+> names.
 
-## Editing your content (one place for most things)
+## Editing your content
 
-Almost everything on the page — names, date, ceremony venue/time,
-reception venue/time, the message to guests, and the main photo — is
-driven by a single `CONFIG` object at the top of **`script.js`**:
+Names, dates, venues, the message, map links and the photo live in the
+`CONFIG` object at the top of **`script.js`**:
 
 ```js
-const CONFIG = {
-  partnerOne: "Abhinavkishore GV",
-  partnerTwo: "Niharika SK",
-  weddingDateISO: "2027-02-25T09:00:00+05:30",
-
-  ceremonyVenue: "Guruvayur Temple",
-  ceremonyCity: "Guruvayur",
-  ceremonyCountry: "Kerala, India",
-  ceremonyTime: "6:00 AM",
-
-  receptionVenue: "AARAV WEDDING HALL",
-  receptionCity: "Coimbatore",
-  receptionCountry: "Tamil Nadu, India",
-  receptionTime: "6:00 PM",
-
-  message: "Love has brought us together, ...",
-
-  mainPhoto: "assets/placeholder-couple.svg",
-  mainPhotoAlt: "Portrait of Abhinavkishore and Niharika",
-  calendarDurationHours: 12,
-};
+weddingDateISO:   "2027-02-25T10:30:00+05:30",  // ceremony start (countdown target)
+receptionDateISO: "2027-02-26T18:30:00+05:30",
+ceremonyVenue / ceremonyCity / ceremonyCountry / ceremonyMapUrl
+receptionVenue / receptionCity / receptionCountry / receptionMapUrl
+ceremonyDurationHours, receptionDurationHours   // calendar event length
 ```
 
-Change a value once and it updates everywhere it appears on the page
-(card, message, countdown target, accordion panels, calendar links,
-footer, map links) — the HTML uses `data-config="..."` attributes that
-`script.js` fills in automatically. **This also updates the live
-countdown and "Add to Calendar" links** — just edit `weddingDateISO`
-(keep the timezone offset, e.g. `+05:30`, so the countdown is correct
-for every guest). `weddingDateISO` is treated as the ceremony start
-time; the ceremony and reception are assumed to be the same day.
+Displayed times and dates (card, boarding passes, calendar) are derived
+from the two ISO values, in India time, so they can't drift apart. Keep
+the `+05:30` offset.
 
-### Things that must be edited separately
-
-Social previews on WhatsApp, Instagram, iMessage, etc. read the raw
-HTML `<head>` and do **not** run JavaScript, so these need a manual
-edit in `index.html`:
-
-- `<title>` and `<meta name="description">`
-- `og:title`, `og:description`, `og:image`, `og:url`
-- `twitter:title`, `twitter:description`, `twitter:image`
-- `<link rel="canonical" href="...">`
-
-`CONFIG.message` in `script.js` holds the free-form note to guests
-shown in the **A Message From the Couple** section (between the main
-card and the countdown) — edit it there, it's a single string so it
-stays in `CONFIG` rather than needing a separate HTML edit.
-
-## Photos
-
-- `assets/placeholder-couple.svg` → your real couple photo. Update
-  `CONFIG.mainPhoto` in `script.js` to point at it (e.g.
-  `assets/couple.jpg`). The photo is shown in an oval frame; a photo
-  with the couple roughly centered works best.
-- `assets/og-image.svg` → the social-share preview card. Many apps
-  (notably WhatsApp/Facebook) render social previews more reliably as
-  **JPG/PNG at 1200×630**, so consider exporting a PNG version of your
-  own design at that size and pointing `og:image` / `twitter:image` at
-  it.
+Things that are **plain HTML** (edit in `index.html`): bride/groom
+profiles, fun fact, favourite destination, Tamil text, boarding-pass
+flight/class/seat, and the `<head>` SEO tags (`<title>`, description,
+`og:*`, `twitter:*`, `canonical`) — social apps don't run JavaScript.
 
 ## Colors & type
 
-All colors are CSS custom properties at the top of `styles.css`
-(`:root { --ivory: ...; --champagne: ...; --blush: ...; --gold: ...; }`)
-— change them there to re-theme the whole site. Headlines use an
-italic serif (`Playfair Display`), supporting/label text uses a
-minimal small-caps-style sans (`Jost`), and body copy uses
-`Cormorant Garamond`.
-
-## Interactive features
-
-- **Opening screen** — romantic headline, a delicate ring motif, and a
-  tap-to-open envelope with a "Tap to open" control that's a real
-  `<button>` (works with mouse, touch, and keyboard — Enter/Space).
-- **Envelope-opening animation** — smooth paper-opening transition with
-  an optional, very soft chime (plays only on the user's tap, never
-  autoplays, and is wrapped so the site works identically with sound
-  blocked or unavailable).
-- **Main invitation card** — ornamental double-border frame, oval photo,
-  italic serif names, and a "Made with love" footer.
-- **Live countdown** — days / hours / minutes / seconds, updates every
-  second.
-- **Add to Calendar** — a small popover with "Google Calendar" (opens a
-  pre-filled event in a new tab) and "Apple / Outlook (.ics)" (downloads
-  a calendar file). Closes on outside click or <kbd>Esc</kbd>.
-- **Expandable details** — native `<details>/<summary>` accordion for
-  Venue, Location (with a "View on map" link), Ceremony Time, Reception
-  Time, Dress Code, Travel & Accommodation, RSVP, and a message to
-  guests. Fully keyboard-operable by default.
-- **Scroll reveal** — gentle fade/slide-in as sections enter the
-  viewport.
-- **Accessibility** — visible focus states, a "Skip to invitation" link,
-  focus is moved into the invitation once it opens, and the whole
-  experience respects `prefers-reduced-motion` (animations and
-  transitions collapse to near-instant, and the optional chime is
-  skipped).
-- **Responsive** — mobile-first (tuned for ~390px), with a wider
-  two-column layout on desktop. No horizontal scrolling at any width.
-- **Zoom-safe layout** — every box size that used to be a fixed pixel
-  value (the envelope, the oval photo, the countdown boxes, the
-  calendar popover, dividers, etc.) now uses `clamp()`/`min()`/fluid
-  `aspect-ratio` instead, with extra breakpoints below 360px and 300px.
-  Because browser page-zoom (and some OS "larger text" settings)
-  actually change the effective layout width the page sees, this keeps
-  everything scaling smoothly with no clipping, overlap, or horizontal
-  scroll from very zoomed-in (~280px effective width) to zoomed-out
-  desktop sizes. Tap targets (buttons, accordion headers, calendar menu
-  items) all keep a 44px minimum height for comfortable touch use, and
-  safe-area insets are respected on notched phones.
+Colors are CSS custom properties at the top of `styles.css`. `--pass-head`
+is the passport/boarding-pass maroon. Fonts: Playfair Display (names),
+Cormorant Garamond (body), Jost (labels), Pinyon Script and Caveat
+(handwriting), Noto Serif Tamil (Tamil text).
 
 ## Preview locally
 
 ```bash
-cd reel-landing-site
+cd save_the_date
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
+Open `http://localhost:8000` (the monogram uses a CSS mask, which needs
+`http://`, not `file://`).
 
 ## Host on GitHub Pages
 
-This folder is already inside `kishorebolt03.github.io`, which is a
-**user-site repo** (`<username>.github.io`) and is already configured
-for GitHub Pages (deploying from the repo root). You don't need a new
-repo or a new Pages setup — you just need to commit and push this
-folder like any other change to that repo:
+This folder is inside the `kishorebolt03.github.io` user-site repo:
 
 ```bash
-cd /Users/abhinavkishoregovind/workspace/kishorebolt03.github.io
 git add save_the_date
-git commit -m "Add save the date invitation site"
+git commit -m "Update save the date site"
 git push origin master
 ```
 
-Once pushed, it will be live at:
-
-```
-https://kishorebolt03.github.io/save_the_date/
-```
-
-That URL is already set as the `canonical` / `og:url` / `og:image` /
-`twitter:image` values in `index.html`. If you ever rename this folder
-or move the site elsewhere, update those four values to match.
-
-### If you'd rather it be its own standalone repo instead
-
-1. `git init` inside this folder, `git add .`, `git commit`, create a
-   new empty GitHub repo, then `git remote add origin <url>` and
-   `git push -u origin main`.
-2. In that repo: **Settings → Pages** → Source: `Deploy from a branch`,
-   branch `main`, folder `/ (root)`.
-3. The site will be live at `https://<username>.github.io/<repo-name>/`
-   — update the canonical/OG/Twitter URLs in `index.html` to match.
+Live at `https://kishorebolt03.github.io/save_the_date/`.

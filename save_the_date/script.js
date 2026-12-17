@@ -10,37 +10,32 @@ const CONFIG = {
   partnerOne: "Abhinavkishore GV",
   partnerTwo: "Niharika SK",
 
-  // ---- Date ----
+  // ---- Wedding ceremony ----
   // ISO 8601, include a timezone offset so the countdown & calendar
   // links are correct no matter where a guest is viewing from. This is
   // the ceremony start — it's what the live countdown counts down to.
-  weddingDateISO: "2027-02-25T09:00:00+05:30",
-
-  // ---- Ceremony ----
+  weddingDateISO: "2027-02-25T10:30:00+05:30",
   ceremonyVenue: "Guruvayur Temple",
   ceremonyCity: "Guruvayur",
   ceremonyCountry: "Kerala, India",
-  ceremonyTime: "6:00 AM",
+  ceremonyDurationHours: 3,
+  ceremonyMapUrl: "https://maps.app.goo.gl/4LCpybqbZTJL6gtk7",
 
-  // ---- Reception ----
-  // Assumed to be the same day as the ceremony — update weddingDateISO's
-  // date portion too if that's not the case.
-  receptionVenue: "AARAV WEDDING HALL",
+  // ---- Reception (the day after the wedding) ----
+  receptionDateISO: "2027-02-26T18:30:00+05:30",
+  receptionVenue: "Aarav Wedding Hall",
   receptionCity: "Coimbatore",
   receptionCountry: "Tamil Nadu, India",
-  receptionTime: "6:00 PM",
+  receptionDurationHours: 4,
+  receptionMapUrl: "https://maps.app.goo.gl/U5NNy311oq4UJi6X7",
 
   // ---- A short note to your guests ----
   message:
-    "Love has brought us together, and we can't wait to begin this beautiful journey as one. We would be so happy to have your blessings and company as we say \u2018I do\u2019.",
+    "Some journeys begin with a destination, while ours began with a friendship of over two decades, filled with countless memories, laughter and a bond that has blossomed into forever. Pack your smiles, bring your love, and join us as we rejoice our greatest adventure.",
 
   // ---- Photo ----
-  mainPhoto: "assets/placeholder-couple.png",
-  mainPhotoAlt: "Portrait of Abhinavkishore and Niharika",
-
-  // ---- Calendar event ----
-  // Spans from the ceremony start through the end of the reception.
-  calendarDurationHours: 12,
+  mainPhoto: "assets/couple.webp",
+  mainPhotoAlt: "Illustration of Abhinavkishore and Niharika",
 };
 
 /* ---- Derived values (computed once, do not edit) ---- */
@@ -48,22 +43,47 @@ CONFIG.coupleNames = `${CONFIG.partnerOne} & ${CONFIG.partnerTwo}`;
 CONFIG.ceremonyLocationLine = `${CONFIG.ceremonyCity}, ${CONFIG.ceremonyCountry}`;
 CONFIG.receptionLocationLine = `${CONFIG.receptionCity}, ${CONFIG.receptionCountry}`;
 
-(function deriveDateDisplay() {
-  const d = new Date(CONFIG.weddingDateISO);
-  if (!isNaN(d)) {
-    CONFIG.weddingDateDisplay = d
-      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
-      .toUpperCase();
+// Times are always shown in India time (the venues' time zone), so a
+// guest abroad sees the same "10:30 AM" that's printed on the invite.
+const IST = "Asia/Kolkata";
+
+function formatDate(iso, options) {
+  const d = new Date(iso);
+  return isNaN(d) ? undefined : d.toLocaleDateString("en-GB", { timeZone: IST, ...options });
+}
+
+function formatTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return undefined;
+  return d
+    .toLocaleTimeString("en-US", { timeZone: IST, hour: "numeric", minute: "2-digit", hour12: true })
+    .replace(/^0/, "");
+}
+
+(function deriveDisplayValues() {
+  const w = CONFIG.weddingDateISO;
+  const r = CONFIG.receptionDateISO;
+
+  CONFIG.ceremonyTime = formatTime(w);
+  CONFIG.receptionTime = formatTime(r);
+
+  CONFIG.ceremonyDateShort = formatDate(w, { day: "numeric", month: "short" });
+  CONFIG.receptionDateShort = formatDate(r, { day: "numeric", month: "short" });
+
+  CONFIG.ceremonyDatePass = formatDate(w, { day: "2-digit", month: "short", year: "numeric" })?.toUpperCase();
+  CONFIG.receptionDatePass = formatDate(r, { day: "2-digit", month: "short", year: "numeric" })?.toUpperCase();
+
+  const dayW = formatDate(w, { day: "numeric" });
+  const dayR = formatDate(r, { day: "numeric" });
+  const monthYearW = formatDate(w, { month: "long", year: "numeric" });
+  const monthYearR = formatDate(r, { month: "long", year: "numeric" });
+  if (dayW && dayR) {
+    CONFIG.dateRangeDisplay = (monthYearW === monthYearR
+      ? `${dayW} \u2013 ${dayR} ${monthYearW}`
+      : `${dayW} ${monthYearW} \u2013 ${dayR} ${monthYearR}`
+    ).toUpperCase();
   }
 })();
-
-CONFIG.ceremonyMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  `${CONFIG.ceremonyVenue}, ${CONFIG.ceremonyCity}, ${CONFIG.ceremonyCountry}`
-)}`;
-
-CONFIG.receptionMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  `${CONFIG.receptionVenue}, ${CONFIG.receptionCity}, ${CONFIG.receptionCountry}`
-)}`;
 
 /* =====================================================================
    Apply CONFIG to the DOM via data-config / data-config-href /
@@ -74,7 +94,11 @@ CONFIG.receptionMapUrl = `https://www.google.com/maps/search/?api=1&query=${enco
 function applyConfig() {
   document.querySelectorAll("[data-config]").forEach((el) => {
     const key = el.dataset.config;
-    if (CONFIG[key] !== undefined) el.textContent = CONFIG[key];
+    if (CONFIG[key] === undefined) return;
+    // Keep a person's initials on the same line as their first name.
+    el.textContent = key.startsWith("partner")
+      ? CONFIG[key].replace(/ (?=[A-Z]{1,3}$)/, "\u00a0")
+      : CONFIG[key];
   });
 
   document.querySelectorAll("[data-config-href]").forEach((el) => {
@@ -93,11 +117,15 @@ function applyConfig() {
     photo.alt = CONFIG.mainPhotoAlt;
   }
 
-  const mapLinkCeremony = document.getElementById("map-link-ceremony");
-  if (mapLinkCeremony) mapLinkCeremony.href = CONFIG.ceremonyMapUrl;
+  ["map-link-ceremony", "map-btn-ceremony"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.href = CONFIG.ceremonyMapUrl;
+  });
 
-  const mapLinkReception = document.getElementById("map-link-reception");
-  if (mapLinkReception) mapLinkReception.href = CONFIG.receptionMapUrl;
+  ["map-link-reception", "map-btn-reception"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.href = CONFIG.receptionMapUrl;
+  });
 
   // document title / meta description (best-effort; social-preview
   // crawlers read the static <head> markup, not this)
@@ -164,7 +192,7 @@ function openEnvelope() {
   window.setTimeout(() => {
     intro.classList.add("is-hidden");
     intro.setAttribute("aria-hidden", "true");
-    tapToOpen.setAttribute("tabindex", "-1");
+    if (tapToOpen) tapToOpen.setAttribute("tabindex", "-1");
 
     // Move focus into the invitation for screen-reader & keyboard users
     if (invitation) invitation.focus({ preventScroll: false });
@@ -239,7 +267,8 @@ updateCountdown();
 const timer = setInterval(updateCountdown, 1000);
 
 /* =====================================================================
-   ADD TO CALENDAR — popover with Google Calendar + .ics download
+   ADD TO CALENDAR — popover with Google Calendar (one link per event)
+   + a single .ics download containing both events
    ===================================================================== */
 function pad(num) {
   return String(num).padStart(2, "0");
@@ -258,52 +287,88 @@ function toUTCStamp(date) {
   );
 }
 
-const eventStart = new Date(CONFIG.weddingDateISO);
-const eventEnd = new Date(
-  eventStart.getTime() + CONFIG.calendarDurationHours * 60 * 60 * 1000
-);
-const eventTitle = `${CONFIG.coupleNames}'s Wedding`;
-const eventLocation = `${CONFIG.ceremonyVenue}, ${CONFIG.ceremonyCity}; ${CONFIG.receptionVenue}, ${CONFIG.receptionCity}`;
-const eventDescription = `Save the date — ${CONFIG.coupleNames} are getting married! Ceremony at ${CONFIG.ceremonyTime} (${CONFIG.ceremonyVenue}, ${CONFIG.ceremonyCity}). Reception at ${CONFIG.receptionTime} (${CONFIG.receptionVenue}, ${CONFIG.receptionCity}).`;
-
-// -- Google Calendar link --
-const googleCalendarLink = document.getElementById("google-calendar-link");
-if (googleCalendarLink) {
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: eventTitle,
-    dates: `${toUTCStamp(eventStart)}/${toUTCStamp(eventEnd)}`,
-    details: eventDescription,
-    location: eventLocation,
-  });
-  googleCalendarLink.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+function icsEscape(text) {
+  return String(text)
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
 }
 
-// -- .ics download --
+function buildEvent(title, startISO, durationHours, venue, locationLine, mapUrl) {
+  const start = new Date(startISO);
+  const end = new Date(start.getTime() + durationHours * 60 * 60 * 1000);
+  return {
+    title,
+    start,
+    end,
+    location: `${venue}, ${locationLine}`,
+    description: `${title} — ${CONFIG.coupleNames}. Reporting time ${formatTime(startISO)} IST. Map: ${mapUrl}`,
+  };
+}
+
+const calendarEvents = [
+  buildEvent(
+    `Wedding: ${CONFIG.coupleNames}`,
+    CONFIG.weddingDateISO,
+    CONFIG.ceremonyDurationHours,
+    CONFIG.ceremonyVenue,
+    CONFIG.ceremonyLocationLine,
+    CONFIG.ceremonyMapUrl
+  ),
+  buildEvent(
+    `Reception: ${CONFIG.coupleNames}`,
+    CONFIG.receptionDateISO,
+    CONFIG.receptionDurationHours,
+    CONFIG.receptionVenue,
+    CONFIG.receptionLocationLine,
+    CONFIG.receptionMapUrl
+  ),
+];
+
+// -- Google Calendar links --
+[
+  ["google-calendar-wedding", calendarEvents[0]],
+  ["google-calendar-reception", calendarEvents[1]],
+].forEach(([id, ev]) => {
+  const link = document.getElementById(id);
+  if (!link) return;
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: ev.title,
+    dates: `${toUTCStamp(ev.start)}/${toUTCStamp(ev.end)}`,
+    details: ev.description,
+    location: ev.location,
+  });
+  link.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+});
+
+// -- .ics download (both events) --
 const downloadIcsBtn = document.getElementById("download-ics");
 if (downloadIcsBtn) {
   downloadIcsBtn.addEventListener("click", () => {
-    const icsContent = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//SaveTheDate//EN",
-      "BEGIN:VEVENT",
-      `UID:${Date.now()}@savethedate`,
-      `DTSTAMP:${toUTCStamp(new Date())}`,
-      `DTSTART:${toUTCStamp(eventStart)}`,
-      `DTEND:${toUTCStamp(eventEnd)}`,
-      `SUMMARY:${eventTitle}`,
-      `LOCATION:${eventLocation}`,
-      `DESCRIPTION:${eventDescription}`,
-      "END:VEVENT",
-      "END:VCALENDAR",
-    ].join("\r\n");
+    const stamp = toUTCStamp(new Date());
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SaveTheDate//EN"];
+    calendarEvents.forEach((ev, i) => {
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${Date.now()}-${i}@savethedate`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${toUTCStamp(ev.start)}`,
+        `DTEND:${toUTCStamp(ev.end)}`,
+        `SUMMARY:${icsEscape(ev.title)}`,
+        `LOCATION:${icsEscape(ev.location)}`,
+        `DESCRIPTION:${icsEscape(ev.description)}`,
+        "END:VEVENT"
+      );
+    });
+    lines.push("END:VCALENDAR");
 
-    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "save-the-date.ics";
+    link.download = "abhinav-niharika-wedding.ics";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -435,3 +500,22 @@ if (paletteToggle) {
 }
 
 updateThemeColorMeta();
+
+/* =====================================================================
+   SHARE — native share sheet on phones, WhatsApp link as the fallback
+   ===================================================================== */
+const shareBtn = document.getElementById("share-btn");
+if (shareBtn) {
+  const shareUrl = "https://kishorebolt03.github.io/save_the_date/";
+  const shareText = `${CONFIG.coupleNames} are getting married! Wedding ${CONFIG.ceremonyDatePass}, Reception ${CONFIG.receptionDatePass}.`;
+
+  shareBtn.href = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
+  shareBtn.target = "_blank";
+  shareBtn.rel = "noopener";
+
+  shareBtn.addEventListener("click", (event) => {
+    if (!navigator.share) return;
+    event.preventDefault();
+    navigator.share({ title: document.title, text: shareText, url: shareUrl }).catch(() => {});
+  });
+}
